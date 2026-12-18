@@ -1,0 +1,527 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#f9d99c" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <title>Luna at Home</title>
+    <style>
+      @font-face {
+        font-family: Fredoka;
+        src: url(data:font/woff2;base64,FONT_DATA);
+      }
+      :root {
+        --ink: #553228;
+        --ivory: #fff6da;
+        --ui: clamp(0.78px, min(0.255vw, 0.143dvh), 1.38px);
+        --edge: max(17em, env(safe-area-inset-left), env(safe-area-inset-right));
+        --bottom: calc(max(26em, env(safe-area-inset-bottom)) + 7em);
+      }
+      * {
+        box-sizing: border-box;
+        touch-action: none;
+        -webkit-tap-highlight-color: transparent;
+        -webkit-user-select: none;
+        user-select: none;
+      }
+      html,
+      body {
+        height: 100%;
+        margin: 0;
+        overflow: hidden;
+        background: #ffdfaf;
+        color: var(--ink);
+        font: var(--ui) Fredoka, 'Arial Rounded MT Bold', sans-serif;
+        overscroll-behavior: none;
+      }
+      #world {
+        display: block;
+        width: 100%;
+        height: 100%;
+        cursor: grab;
+      }
+      #world:active {
+        cursor: grabbing;
+      }
+      svg {
+        display: block;
+        width: 100%;
+        height: 100%;
+        overflow: visible;
+        pointer-events: none;
+      }
+      button {
+        color: inherit;
+        font: inherit;
+        border: none;
+        padding: 0;
+        background: none;
+        cursor: pointer;
+      }
+      button:focus-visible {
+        outline: 3px solid white;
+        outline-offset: 4px;
+      }
+      #hud {
+        position: absolute;
+        top: max(19em, env(safe-area-inset-top));
+        left: var(--edge);
+        right: var(--edge);
+        display: flex;
+        align-items: center;
+        gap: 10em;
+        pointer-events: none;
+      }
+      #hud button {
+        pointer-events: auto;
+      }
+      .pill {
+        background: var(--ivory);
+        border: 3em solid var(--ink);
+        box-shadow: 0 3em 0 var(--ink), 0 6em 8em #57240a32, inset 0 -4em #f2cf94, inset 0 3em #fffef5;
+        border-radius: 50em;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+      #score {
+        margin-right: auto;
+        gap: 9em;
+        height: 45em;
+        min-width: 108em;
+        padding: 0 14em 1em 9em;
+      }
+      #score svg {
+        width: 36em;
+        height: 36em;
+        transform: rotate(-25deg);
+      }
+      #score span {
+        font-size: 24em;
+        line-height: 1;
+        white-space: pre;
+      }
+      .tool {
+        width: 45em;
+        height: 45em;
+        padding: 8.5em;
+      }
+      .tool:active,
+      .menu:active {
+        transform: translateY(3em);
+        box-shadow: inset 0 -3em #deb37f;
+      }
+      #joystick {
+        position: absolute;
+        left: calc(var(--edge) + 5em);
+        bottom: var(--bottom);
+        width: 138em;
+        height: 138em;
+        border-radius: 50%;
+        background: #7d452d55;
+        border: 3em solid #fffbe2e8;
+        box-shadow: 0 3em 0 2em #6137287a, 0 4em 13em #46211547, inset 0 5em 10em #4a200a2b;
+        display: grid;
+        place-items: center;
+      }
+      #joystick:before {
+        content: '';
+        position: absolute;
+        inset: -16em;
+        border-radius: 50%;
+      }
+      #joystick > svg {
+        position: absolute;
+        width: 93%;
+        height: 93%;
+        filter: drop-shadow(0 1em 1em #6c412561);
+      }
+      #knob {
+        width: 69em;
+        height: 69em;
+        border: 3em solid #774630;
+        background: #fff3d2;
+        border-radius: 50%;
+        box-shadow: inset 0 4em white, inset 0 -6em #f0c78c, 0 4em #794631, 0 7em 8em #411e1c4f;
+        padding: 13em 13em 17em;
+        pointer-events: none;
+      }
+      .action {
+        position: absolute;
+        border-radius: 100%;
+        border: 3.4em solid var(--ink);
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 1em;
+        color: white;
+        box-shadow: 0 5em 0 var(--ink), 0 9em 10em #602c2152, inset 0 4em #ffffff88,
+          inset 0 -6em var(--side);
+        padding-bottom: 5em;
+        background: var(--face);
+      }
+      .action span {
+        font-size: 17em;
+        line-height: 1;
+        -webkit-text-stroke: 3.5px var(--ink);
+        paint-order: stroke fill;
+        letter-spacing: 0.03em;
+        text-shadow: 0 2px 0 var(--ink);
+      }
+      .action svg {
+        width: 52%;
+        height: 47%;
+        stroke: var(--ink);
+        stroke-width: 3;
+        stroke-linejoin: round;
+        stroke-linecap: round;
+        fill: #fffbed;
+      }
+      .action.down {
+        transform: translateY(4em);
+        box-shadow: 0 1em var(--ink), inset 0 5em #5b2a1520, inset 0 -3em var(--side);
+      }
+      #jump {
+        width: 92em;
+        height: 92em;
+        right: var(--edge);
+        bottom: calc(var(--bottom) + 53em);
+        --face: #54d3c4;
+        --side: #26a49d;
+      }
+      #bark {
+        width: 80em;
+        height: 80em;
+        right: calc(var(--edge) + 85em);
+        bottom: calc(var(--bottom) - 4em);
+        --face: #ff965a;
+        --side: #ea6238;
+      }
+      #bark span {
+        font-size: 15em;
+      }
+      #bark svg {
+        width: 58%;
+      }
+      #panel {
+        position: absolute;
+        inset: 0;
+        background: #39211880;
+        display: grid;
+        place-items: center;
+        backdrop-filter: blur(4px);
+      }
+      [hidden] {
+        display: none !important;
+      }
+      .card {
+        background: var(--ivory);
+        border: 4em solid var(--ink);
+        width: min(322em, 90vw);
+        border-radius: 35em;
+        padding: 28em 23em;
+        text-align: center;
+        box-shadow: 0 6em var(--ink), inset 0 -7em #efc989;
+      }
+      .card svg {
+        width: 60em;
+        height: 50em;
+        display: inline-block;
+        transform: rotate(-16deg);
+      }
+      h1 {
+        font-size: 33em;
+        margin: 0.18em 0 0;
+        line-height: 1.1;
+      }
+      p {
+        font-size: 17em;
+        line-height: 1.35;
+        margin: 0.9em 0 1.2em;
+        color: #87503b;
+      }
+      .menu {
+        width: 100%;
+        height: 50em;
+        background: #ffd480;
+        margin-top: 13em;
+        box-shadow: 0 3em var(--ink), inset 0 -5em #eba253;
+      }
+      .menu span {
+        font-size: 21em;
+      }
+      #again {
+        background: #fff0ce;
+        box-shadow: 0 3em var(--ink), inset 0 -5em #f6cd92;
+      }
+      #woof {
+        position: absolute;
+        transform: translate(-50%, -50%) rotate(-10deg);
+        pointer-events: none;
+        font-size: 31em;
+        line-height: 1;
+        color: white;
+        -webkit-text-stroke: 6px var(--ink);
+        paint-order: stroke fill;
+        text-shadow: 0 4px var(--ink);
+      }
+      .plan {
+        display: grid;
+        grid-template-columns: 1.15fr 1fr;
+        gap: 6em;
+        background: var(--ink);
+        border: 4em solid var(--ink);
+        border-radius: 19em;
+        overflow: hidden;
+        margin: 0 -5em 22em;
+      }
+      .plan button {
+        position: relative;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-direction: column;
+        height: 116em;
+        gap: 5em;
+      }
+      .plan button:nth-child(1) {
+        background: #ffceaf;
+      }
+      .plan button:nth-child(2) {
+        background: #b9e6e3;
+      }
+      .plan button:nth-child(3) {
+        background: #ffe098;
+      }
+      .plan button:nth-child(4) {
+        background: #ead1b3;
+      }
+      .plan button:active {
+        filter: brightness(0.93);
+      }
+      .plan span {
+        font-size: 17em;
+      }
+      .plan small {
+        font-size: 13em;
+        background: #fff8dfbd;
+        border-radius: 1em;
+        padding: 0.1em 0.79em;
+      }
+      .plan button[aria-current='location']:after {
+        content: '';
+        position: absolute;
+        top: 9em;
+        left: 9em;
+        width: 10em;
+        height: 10em;
+        border-radius: 50%;
+        background: #fa6252;
+        border: 2em solid var(--ink);
+        box-shadow: 0 0 0 2em white;
+      }
+      #travel svg {
+        display: block;
+        stroke: var(--ink);
+        stroke-width: 3.4;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+        fill: none;
+        transform: none;
+        width: 51em;
+        height: 39em;
+      }
+      #travel p {
+        margin: 0.35em 0 1em;
+      }
+      @media (max-height: 450px) {
+        #travel svg {
+          display: none;
+        }
+        .plan button {
+          height: 65em;
+        }
+        .plan {
+          margin-bottom: 10em;
+        }
+        #travel h1 {
+          font-size: 24em;
+        }
+      }
+      @media (max-height: 500px) {
+        :root {
+          --ui: 0.78px;
+          --bottom: 19em;
+        }
+        .card {
+          padding: 12em 20em;
+        }
+        .card svg {
+          display: none;
+        }
+        p {
+          margin: 0.5em 0;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <svg style="display: none">
+      <defs>
+        <symbol id="bone" viewBox="0 0 52 40">
+          <path
+            d="M15 12C14 0 0 4 3 14L6 20C-4 32 12 41 16 28H36C41 41 56 31 46 20C56 9 41 -1 36 12Z"
+            stroke="#653521"
+            stroke-width="3.8"
+            stroke-linejoin="round"
+            fill="#ffb538"
+          />
+          <path
+            d="M8 12Q9 9 11 11M40 12Q42 8 45 12M17 16H34"
+            fill="none"
+            stroke="#ffe694"
+            stroke-width="3"
+            stroke-linecap="round"
+          />
+          <g fill="#be6527">
+            <circle cx="20" cy="21" r="1.7" />
+            <circle cx="26" cy="21" r="1.7" />
+            <circle cx="32" cy="21" r="1.7" />
+          </g>
+        </symbol>
+      </defs>
+    </svg>
+    <canvas id="world" aria-label="Luna the Shiba Inu at home. Drag to turn the view."></canvas>
+    <div id="woof" hidden>Woof!</div>
+    <header id="hud">
+      <div id="score" class="pill" role="status" aria-label="Biscuits collected">
+        <svg><use href="#bone" /></svg><span id="count">0 / 9</span>
+      </div>
+      <button id="map" class="tool pill" aria-label="House map">
+        <svg
+          viewBox="0 0 32 32"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="3.5"
+          stroke-linejoin="round"
+        >
+          <path d="M2 7L11 3L21 7L30 3V25L21 29L11 25L2 29Z" fill="#ffcf77" />
+          <path d="M11 3V25L21 29V7Z" fill="#87d6be" />
+        </svg>
+      </button>
+      <button id="sound" class="tool pill" aria-label="Mute sound">
+        <svg viewBox="0 0 32 32" fill="currentColor">
+          <path d="M3 11H9L17 4Q20 3 20 6V26Q20 29 17 28L9 21H3Q1 21 1 19V13Q1 11 3 11" />
+          <path
+            id="waves"
+            d="M23 11Q28 16 23 21M27 6Q36 16 27 26"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="3"
+            stroke-linecap="round"
+          />
+        </svg>
+      </button>
+      <button id="pause" class="tool pill" aria-label="Pause game">
+        <svg viewBox="0 0 32 32" fill="currentColor">
+          <rect x="4" y="3" width="9" height="26" rx="3" />
+          <rect x="19" y="3" width="9" height="26" rx="3" />
+        </svg>
+      </button>
+    </header>
+    <div id="joystick" role="group" aria-label="Move Luna">
+      <svg viewBox="0 0 120 120" fill="#fff9e5">
+        <path id="north" d="M52 11L58 4Q60 2 62 4L68 11Q70 14 67 14H53Q50 14 52 11" />
+        <use href="#north" transform="rotate(90 60 60)" />
+        <use href="#north" transform="rotate(180 60 60)" />
+        <use href="#north" transform="rotate(270 60 60)" />
+      </svg>
+      <div id="knob">
+        <svg viewBox="0 0 48 42" fill="#b97140">
+          <ellipse cx="6" cy="18" rx="5" ry="7" transform="rotate(-23 6 18)" />
+          <ellipse cx="17" cy="9" rx="5.5" ry="8" transform="rotate(-10 17 9)" />
+          <ellipse cx="31" cy="9" rx="5.5" ry="8" transform="rotate(10 31 9)" />
+          <ellipse cx="42" cy="18" rx="5" ry="7" transform="rotate(23 42 18)" />
+          <path d="M11 30Q24 8 37 30C44 44 31 42 24 39C17 42 4 44 11 30" />
+        </svg>
+      </div>
+    </div>
+    <button class="action" id="jump">
+      <svg viewBox="0 0 48 44">
+        <path d="M5 21L21 4Q24 1 27 4L43 21Q45 25 41 25H32V35Q32 38 29 38H19Q16 38 16 35V25H7Q3 25 5 21Z" />
+        <path d="M8 31V36M40 31V36" fill="none" /></svg
+      ><span>JUMP</span>
+    </button>
+    <button class="action" id="bark">
+      <svg viewBox="0 0 52 43">
+        <path d="M4 18L5 5Q6 2 9 4L18 11Q26 10 29 18L36 19Q40 19 38 25Q36 30 27 31L24 38H4Z" />
+        <circle cx="22" cy="20" r="2" fill="currentColor" stroke="#553228" />
+        <path d="M33 20H38L36 24Z" fill="#553228" />
+        <path d="M36 11L40 6M43 16L49 14M44 24L49 26" fill="none" /></svg
+      ><span>BARK</span>
+    </button>
+    <div id="panel" hidden>
+      <section id="travel" hidden class="card" role="dialog" aria-label="House map" aria-modal="true">
+        <h1>Luna’s home</h1>
+        <p>Tap a room to visit</p>
+        <div class="plan">
+          <button data-room="bedroom">
+            <svg viewBox="0 0 64 48">
+              <path fill="#b97353" d="M8 36V11Q32 -2 56 11V36Z" />
+              <rect x="13" y="12" width="38" height="17" rx="6" fill="#fff5dc" />
+              <path fill="#ec8d69" d="M4 43V26Q4 20 10 20H54Q60 20 60 26V43H54V38H10V43Z" />
+              <path d="M5 29H59" />
+            </svg>
+            <span>Bedroom</span><small></small>
+          </button>
+          <button data-room="bathroom">
+            <svg viewBox="0 0 64 48">
+              <path d="M51 24V9Q51 1 42 5L40 8M17 36L13 43M47 36L51 43" />
+              <path fill="#fffbed" d="M5 20H59Q57 39 44 39H20Q8 39 5 20Z" />
+              <path d="M3 20H61" />
+              <circle cx="17" cy="11" r="6" fill="white" />
+              <circle cx="29" cy="14" r="4" fill="white" />
+            </svg>
+            <span>Bathroom</span><small></small>
+          </button>
+          <button data-room="living">
+            <svg viewBox="0 0 64 48">
+              <rect fill="#f39d50" x="7" y="6" width="50" height="28" rx="8" />
+              <path
+                fill="#ffe9ba"
+                d="M4 36V23C4 15 16 15 16 23V28H48V23C48 15 60 15 60 23V36Q60 39 57 39H7Q4 39 4 36Z"
+              />
+              <path d="M11 39V44M53 39V44M32 8V27" />
+            </svg>
+            <span>Living room</span><small></small>
+          </button>
+          <button data-room="stairs">
+            <svg viewBox="0 0 64 48">
+              <path d="M9 31V21L50 4V13" />
+              <path fill="#bb7551" d="M4 42V33H17V24H30V15H43V7H58V42Z" />
+              <path stroke="#ffdfa3" d="M20 28H29M33 19H42M46 11H54M7 37H16" />
+            </svg>
+            <span>Stairway</span><small></small>
+          </button>
+        </div>
+        <button class="pill menu" id="back"><span>Back to Luna</span></button>
+      </section>
+      <section id="options" class="card" role="dialog" aria-labelledby="title" aria-modal="true">
+        <svg><use href="#bone" /></svg>
+        <h1 id="title">Pawsed</h1>
+        <p id="instructions"></p>
+        <button class="pill menu" id="resume"><span>Keep playing</span></button>
+        <button class="pill menu" id="again"><span>Start over</span></button>
+      </section>
+    </div>
+    <!-- LICENSES -->
+    <script>
+      GAME_SCRIPT
+    </script>
+  </body>
+</html>

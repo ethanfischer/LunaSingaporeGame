@@ -1,0 +1,17 @@
+{
+  "name": "lunas-living-room",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node server.mjs",
+    "build": "node build.mjs"
+  },
+  "dependencies": {
+    "@fontsource/fredoka": "^5.3.1",
+    "three": "0.181.2"
+  },
+  "devDependencies": {
+    "esbuild": "0.27.7"
+  }
+}
